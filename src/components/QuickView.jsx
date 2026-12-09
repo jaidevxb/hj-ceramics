@@ -73,10 +73,10 @@ function Panel({ product, initialGlaze, initialPattern = 'none', onClose }) {
           className="absolute inset-0"
           style={{ background: `radial-gradient(circle at 50% 55%, ${GLAZES[glaze].hex}40, transparent 60%)` }}
         />
-        <Canvas dpr={[1, 2]} camera={{ position: [0, 1.3, 6], fov: 30 }} gl={{ antialias: true, alpha: true }} onCreated={({ gl }) => (gl.toneMapping = THREE.ACESFilmicToneMapping)}>
+        <Canvas dpr={[1, 1.75]} camera={{ position: [0, 1.3, 6], fov: 30 }} gl={{ antialias: true, alpha: true }} onCreated={({ gl }) => (gl.toneMapping = THREE.ACESFilmicToneMapping)}>
           <StudioLights />
           <Model shape={product.shape} glaze={glaze} pattern={pattern} />
-          <ContactShadows position={[0, -1.0, 0]} opacity={0.35} scale={6} blur={2.6} far={2.5} color="#2a1a10" />
+          <ContactShadows position={[0, -1.0, 0]} opacity={0.35} scale={6} blur={2.6} far={2.5} resolution={256} color="#2a1a10" />
           <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={1.2} minPolarAngle={0.5} maxPolarAngle={1.6} />
         </Canvas>
         <p className="eyebrow pointer-events-none absolute bottom-5 left-6 text-ink/45">Drag to rotate</p>

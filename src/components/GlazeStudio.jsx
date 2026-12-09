@@ -103,7 +103,7 @@ export default function GlazeStudio() {
         <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-paper/50 md:aspect-[4/3]" data-cursor="Drag">
           <Canvas
             frameloop={inView ? 'always' : 'never'}
-            dpr={[1, 2]}
+            dpr={[1, 1.75]}
             camera={{ position: [0, 2.3, 5.8], fov: 30 }}
             gl={{ antialias: true, alpha: true }}
             onCreated={({ gl }) => {
@@ -112,7 +112,8 @@ export default function GlazeStudio() {
           >
             <StudioLights />
             <Trio glaze={glaze} pattern={pattern} />
-            <ContactShadows position={[0, -0.5, 0]} opacity={0.38} scale={8} blur={2.4} far={2} color="#2a1a10" />
+            {/* pieces never move (the camera orbits), so the shadow is baked once */}
+            <ContactShadows frames={1} position={[0, -0.5, 0]} opacity={0.38} scale={8} blur={2.4} far={2} resolution={512} color="#2a1a10" />
             <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.6} minPolarAngle={0.6} maxPolarAngle={1.35} target={[0, -0.1, 0]} />
           </Canvas>
           <div className="pointer-events-none absolute bottom-5 left-6 flex items-center gap-3">
