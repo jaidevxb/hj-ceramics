@@ -110,7 +110,10 @@ function Vessel({ progress, pattern, hero }) {
     const heroK = 1 - ease(clamp01(p / 0.1))
     const vw = state.viewport.getCurrentViewport(state.camera, [0, 0, 0]).width
     g.position.x = mobile ? 0 : heroK * vw * 0.22
-    const yShift = mobile ? 0.38 - heroK * 0.62 : 0
+    // desktop hero: sit the vessel slightly lower/smaller inside the maker's
+    // ring so the ring's top lettering stays clear of the neck
+    const yShift = mobile ? 0.38 - heroK * 0.62 : -0.04 * heroK
+    const heroFit = mobile ? 1 : 1 - 0.06 * heroK
 
     // ── form: lump on the wheel → rising walls
     const squash = ease(range(p, T.drain))
@@ -121,7 +124,7 @@ function Vessel({ progress, pattern, hero }) {
 
     // final reveal: gentle push in
     const reveal = ease(clamp01((p - T.reveal) / 0.1))
-    const s = base * (1 + reveal * 0.06)
+    const s = base * (1 + reveal * 0.06) * heroFit
     g.scale.set(sxz * s, sy * s, sxz * s)
     const baseY = -0.98 * s + yShift
     g.position.y = baseY
