@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence, animate, useMotionValue, useTransform } from 'framer-motion'
-import { SITE } from '../data/site.js'
 import { lockScroll } from './scroll.js'
+import { LogoMark, Wordmark, EMBER } from './Logo.jsx'
 
 export default function Loader() {
   const [done, setDone] = useState(false)
@@ -34,7 +34,15 @@ export default function Loader() {
           className="fixed inset-0 z-[100] flex flex-col justify-between bg-soot p-6 text-paper md:p-10"
         >
           <div className="flex items-center justify-between">
-            <span className="font-display text-2xl">{SITE.brand}</span>
+            <motion.span
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-3"
+            >
+              <LogoMark color={EMBER} size={56} />
+              <Wordmark className="text-3xl" />
+            </motion.span>
             <span className="eyebrow text-paper/50">Firing the kiln</span>
           </div>
           <div className="flex items-end justify-between gap-6">

@@ -4,7 +4,7 @@ import useNavHidden from './useNavHidden.js'
 import { SITE } from '../data/site.js'
 import { useShop } from '../store.jsx'
 import { scrollToId } from './scroll.js'
-import Logo from './Logo.jsx'
+import { LogoMark, Wordmark } from './Logo.jsx'
 
 const LINKS = [
   ['story', 'The Craft'],
@@ -26,15 +26,30 @@ export default function Nav() {
 
   return (
     <>
+      {/* The clay mark lives on its own layer so it keeps its true colour —
+          the text layer below uses difference-blending to stay legible on
+          both light and dark sections. */}
+      <motion.div
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: hidden && !open ? -110 : 0, opacity: 1 }}
+        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
+        className="pointer-events-none fixed left-0 top-0 z-[51] flex h-[76px] items-center px-5 md:h-[92px] md:px-10"
+      >
+        <button onClick={() => go('story')} data-cursor="Top" aria-label={SITE.brand} className="pointer-events-auto transition-transform duration-500 hover:-rotate-6 hover:scale-105">
+          <LogoMark size={40} className="md:hidden" />
+          <LogoMark size={50} className="hidden md:block" />
+        </button>
+      </motion.div>
+
       <motion.header
-        initial={{ y: -80, opacity: 0 }}
-        animate={{ y: hidden && !open ? -90 : 0, opacity: 1 }}
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: hidden && !open ? -110 : 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
         className="fixed inset-x-0 top-0 z-50 text-white mix-blend-difference"
       >
-        <div className="flex items-center justify-between px-5 py-5 md:px-10">
-          <button onClick={() => go('story')} className="text-[17px]" data-cursor="Top" aria-label={SITE.brand}>
-            <Logo size={30} />
+        <div className="flex h-[76px] items-center justify-between px-5 md:h-[92px] md:px-10">
+          <button onClick={() => go('story')} className="pl-[46px] text-[22px] md:pl-[56px] md:text-[27px]" data-cursor="Top" aria-label={SITE.brand}>
+            <Wordmark />
           </button>
           <nav className="hidden items-center gap-9 md:flex">
             {LINKS.map(([id, label]) => (

@@ -14,9 +14,6 @@ export const SITE = {
   hours: 'Mon – Sat · 10:00 – 19:30',
   currency: '₹',
   locale: 'en-IN',
-  // logo concept used in the nav — see /logos.html for all options
-  // (append ?logo=<id> to the URL to preview another one live)
-  logo: (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('logo')) || 'vessel',
   designer: {
     name: 'Harini Jayshree',
     url: 'https://www.linkedin.com/in/harini-jayshree-2a7a22344/',

@@ -16,7 +16,7 @@ A UI/UX project that turns a small, family-run kitchen and household ceramics sh
 3. [Design concept](#3-design-concept)
 4. [Information architecture and user flows](#4-information-architecture-and-user-flows)
 5. [Design system](#5-design-system)
-6. [Brand identity: logo explorations](#6-brand-identity-logo-explorations)
+6. [Brand mark](#6-brand-mark)
 7. [UI component inventory](#7-ui-component-inventory)
 8. [Interaction and motion design](#8-interaction-and-motion-design)
 9. [Accessibility and responsiveness](#9-accessibility-and-responsiveness)
@@ -124,22 +124,13 @@ There are also six **glaze tokens** (Celadon, Indigo Cobalt, Ash White, Tenmoku,
 - A subtle animated **film grain** overlay adds a tactile, analogue feel.
 - One easing curve everywhere: `cubic-bezier(0.22, 1, 0.36, 1)` (fast start, silky settle).
 
-## 6. Brand identity: logo explorations
+## 6. Brand mark
 
-Open **`/logos.html`** (e.g. `http://localhost:5173/logos.html`) to see eight logo directions. Each one is shown in clay on bone, in ember on soot, as a navigation lockup, and at favicon sizes (16 / 24 / 36 px) to check it still reads small:
+The logo is **The Vessel**: the exact wall profile of the 3D Kiln Vessel, mirrored into a silhouette with **HJ** cut out of its belly like a maker's stamp pressed into wet clay. It came out of eight explored directions (vessel, half-dipped, potter's seal, throwing rings, kiln door, glaze drop, on-the-wheel, stacked bowls).
 
-| # | Name | Idea |
-|---|---|---|
-| 01 | The Vessel | The exact profile of the 3D Kiln Vessel, with HJ carved out like a maker's stamp |
-| 02 | Half-Dipped | A vessel caught mid-dip, with glaze climbing the lower half |
-| 03 | Potter's Seal | The chop mark potters press into a pot's foot, with "Coimbatore" around the ring |
-| 04 | Throwing Rings | Looking down into a bowl on the wheel: slightly off-centre rings |
-| 05 | Kiln Door | The arched mouth of a kiln, with a flame at the hearth |
-| 06 | Glaze Drop | An italic *hj* whose dot has become a drop of glaze |
-| 07 | On the Wheel | A slender vessel on the potter's wheel, drawn as a single line |
-| 08 | Stacked Bowls | Two nested bowls on a foot: the everyday-kitchen side of the brand |
-
-**Try it live** on each card opens the real site with that logo (`/?logo=seal`). To make one permanent, set `logo` in `src/data/site.js`.
+- **Clay on paper** in the navigation, on its own layer so it keeps its true colour over every section.
+- **Ember on soot** on the dark loading screen, which matches the kiln theme.
+- The same mark is the browser favicon (`public/favicon.svg`).
 
 ## 7. UI component inventory
 
@@ -172,7 +163,7 @@ Open **`/logos.html`** (e.g. `http://localhost:5173/logos.html`) to see eight lo
 | **Custom cursor** | Desktop | Grows over interactive items and shows context labels: *View, Drag, Add, Shop* |
 | **Heritage parallax** | Our Kiln | Large outlined "Since 1998" drifts with scroll, adding depth |
 | **Footer wordmark** | Footer | Oversized brand sign-off plus the designer credit |
-| **Logo system** | Nav + `/logos.html` | Eight logo directions drawn in SVG with `currentColor`, so each works on light, dark and blend-mode backgrounds |
+| **Brand mark** | Nav, loader, favicon | Vessel logo in clay (light) and ember (dark); hover gives it a playful tilt |
 
 ## 8. Interaction and motion design
 
@@ -224,7 +215,6 @@ Real product photography can be added alongside later. The 3D system is built to
 ```
 src/
 ├── App.jsx                 page composition + smooth-scroll root
-├── logos.jsx               logo explorations page (/logos.html)
 ├── store.jsx               bag, quick-view, filters, toast state (React context)
 ├── index.css               Tailwind theme tokens, grain, range slider
 ├── data/
@@ -244,7 +234,7 @@ src/
     ├── ProductCard.jsx     tilt card with glaze preview
     ├── QuickView.jsx       3D product modal with live pricing
     ├── CartDrawer.jsx      bag + WhatsApp checkout
-    ├── Logo.jsx            eight SVG logo concepts + lockup
+    ├── Logo.jsx            vessel mark + wordmark
     ├── useNavHidden.js     shared scroll-direction state (nav + filter bar)
     ├── Stage3D.jsx         shared studio lighting
     └── scroll.js           smooth-scroll helpers
