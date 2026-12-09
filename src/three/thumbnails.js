@@ -41,9 +41,9 @@ function init() {
   return ctx
 }
 
-function render(shape, glaze) {
+function render(shape, glaze, pattern) {
   const { renderer, scene, camera } = init()
-  const mat = makeGlazeMaterial(glaze)
+  const mat = makeGlazeMaterial(glaze, {}, pattern)
   const group = fitGroup(buildShape(shape, mat), 2)
   group.rotation.y = -0.5
   scene.add(group)
@@ -70,9 +70,9 @@ function pump() {
   pumping = true
   const id = queue.shift()
   if (!cache.has(id)) {
-    const [shape, glaze] = id.split('|')
+    const [shape, glaze, pattern] = id.split('|')
     try {
-      cache.set(id, render(shape, glaze))
+      cache.set(id, render(shape, glaze, pattern))
     } catch (e) {
       console.warn('thumbnail failed', id, e)
       cache.set(id, null)
@@ -84,12 +84,12 @@ function pump() {
   idle(pump)
 }
 
-export function getThumb(shape, glaze) {
-  return cache.get(`${shape}|${glaze}`)
+export function getThumb(shape, glaze, pattern = 'none') {
+  return cache.get(`${shape}|${glaze}|${pattern}`)
 }
 
-export function requestThumb(shape, glaze, cb, priority = false) {
-  const id = `${shape}|${glaze}`
+export function requestThumb(shape, glaze, pattern = 'none', cb, priority = false) {
+  const id = `${shape}|${glaze}|${pattern}`
   if (cache.has(id)) {
     cb(cache.get(id))
     return () => {}

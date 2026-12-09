@@ -13,7 +13,7 @@ export default function ProductCard({ product, defaultGlaze, index = 0 }) {
     setPrevDefault(defaultGlaze)
     setGlaze(defaultGlaze)
   }
-  const url = useThumb(product.shape, glaze, index < 6)
+  const url = useThumb(product.shape, glaze, 'none', index < 6)
 
   // tactile tilt
   const mx = useMotionValue(0.5)

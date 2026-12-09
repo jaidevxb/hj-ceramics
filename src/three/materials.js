@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLAZES } from '../data/glazes.js'
+import { getPatternTexture } from './patterns.js'
 
 let speckleTex = null
 let ringsTex = null
@@ -85,8 +86,8 @@ export function getRingsTexture() {
   return ringsTex
 }
 
-/** Create a physically based glaze material. */
-export function makeGlazeMaterial(glazeKey = 'celadon', extra = {}) {
+/** Create a physically based glaze material (optionally hand-painted). */
+export function makeGlazeMaterial(glazeKey = 'celadon', extra = {}, pattern = 'none') {
   const m = new THREE.MeshPhysicalMaterial({
     side: THREE.DoubleSide,
     bumpMap: getSpeckleTexture(),
@@ -95,6 +96,52 @@ export function makeGlazeMaterial(glazeKey = 'celadon', extra = {}) {
     ...extra,
   })
   applyGlaze(m, glazeKey)
+  enablePaint(m)
+  setPattern(m, pattern)
+  return m
+}
+
+// ── overglaze painting ─────────────────────────────────────
+// A tiny shader patch: after the glaze colour is computed, the painted design
+// is laid over it (so red kolam lines stay red on any glaze). `paintReveal`
+// sweeps the paint around the piece, like a brush working on a turning wheel.
+export function enablePaint(m) {
+  if (m.userData.paint) return m
+  const u = {
+    paintMap: { value: null },
+    paintOpacity: { value: 0 },
+    paintReveal: { value: 1 },
+  }
+  m.userData.paint = u
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float decalMask;\nvarying vec2 vPaintUv;\nvarying float vPaintMask;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvPaintUv = uv;\nvPaintMask = decalMask;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D paintMap;\nuniform float paintOpacity;\nuniform float paintReveal;\nvarying vec2 vPaintUv;\nvarying float vPaintMask;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        if (paintOpacity > 0.0) {
+          vec4 paint = texture2D(paintMap, vPaintUv);
+          float sweep = paintReveal >= 1.0 ? 1.0 : 1.0 - smoothstep(paintReveal - 0.035, paintReveal, fract(vPaintUv.x));
+          diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a * paintOpacity * vPaintMask * sweep);
+        }`,
+      )
+  }
+  m.customProgramCacheKey = () => 'hj-paint'
+  return m
+}
+
+export function setPattern(m, key) {
+  enablePaint(m)
+  const tex = getPatternTexture(key)
+  m.userData.paint.paintMap.value = tex
+  m.userData.paint.paintOpacity.value = tex ? 1 : 0
   return m
 }
 

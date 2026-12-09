@@ -7,7 +7,7 @@ import { lockScroll } from './scroll.js'
 
 function Line({ item }) {
   const { setQty } = useShop()
-  const url = useThumb(item.shape, item.glaze, true)
+  const url = useThumb(item.shape, item.glaze, item.pattern ?? 'none', true)
   return (
     <motion.li
       layout

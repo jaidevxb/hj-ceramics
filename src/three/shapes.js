@@ -40,13 +40,38 @@ export function shell(outer, thickness = 0.045, { res = 110, segments = 128 } = 
   }
   pts[0].x = 0.0001
   const all = [...pts, ...lip, ...inner]
-  return new THREE.LatheGeometry(all, segments)
+  const geo = new THREE.LatheGeometry(all, segments)
+
+  // "vessel space" for hand-painting: v = distance travelled along the wall
+  // from the centre of the base (0) to the rim (1). Inside and outside share
+  // the same v, so a band painted at the rim wraps over the lip naturally.
+  const along = [0]
+  for (let i = 1; i < pts.length; i++) along.push(along[i - 1] + pts[i].distanceTo(pts[i - 1]))
+  const total = along[along.length - 1]
+  const vs = [
+    ...along.map((d) => d / total),
+    ...lip.map(() => 1),
+    ...inner.map((_, k) => along[pts.length - 1 - k] / total),
+  ]
+  return paintable(geo, vs)
+}
+
+/** Rewrite a lathe's v coordinate and flag it as paintable. */
+function paintable(geo, vs) {
+  const uv = geo.attributes.uv
+  const P = vs.length
+  for (let i = 0; i < uv.count; i++) uv.setY(i, vs[i % P])
+  geo.setAttribute('decalMask', new THREE.BufferAttribute(new Float32Array(uv.count).fill(1), 1))
+  return geo
 }
 
 /** Solid lathe (lids, knobs) from a closed profile. */
 export function solid(profile, segments = 96) {
   const curve = new THREE.SplineCurve(profile.map(([x, y]) => v2(x, y)))
-  return new THREE.LatheGeometry(curve.getSpacedPoints(60), segments)
+  const pts = curve.getSpacedPoints(60)
+  const geo = new THREE.LatheGeometry(pts, segments)
+  // lids: paint radiates from the knob outwards, rim band at the edge
+  return paintable(geo, pts.map((_, i) => Math.min(1, (i / (pts.length - 1)) * 1.6)))
 }
 
 /** Pulled handle — a C of clay attached to the wall. */
@@ -59,6 +84,10 @@ function handle({ radius = 0.26, tube = 0.055, arc = Math.PI * 1.15, side = 1, x
 }
 
 function mesh(geo, mat, cb) {
+  // handles, spouts and knobs stay plain glaze
+  if (!geo.attributes.decalMask) {
+    geo.setAttribute('decalMask', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count), 1))
+  }
   const m = new THREE.Mesh(geo, mat)
   m.castShadow = true
   m.receiveShadow = true

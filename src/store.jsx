@@ -49,15 +49,15 @@ export function ShopProvider({ children }) {
 export const useShop = () => useContext(ShopContext)
 
 /** Studio render of a product in a glaze (cached data-URL). */
-export function useThumb(shape, glaze, priority = false) {
-  const [url, setUrl] = useState(() => getThumb(shape, glaze))
+export function useThumb(shape, glaze, pattern = 'none', priority = false) {
+  const [url, setUrl] = useState(() => getThumb(shape, glaze, pattern))
   useEffect(() => {
-    const cached = getThumb(shape, glaze)
+    const cached = getThumb(shape, glaze, pattern)
     if (cached !== undefined) {
       setUrl(cached)
       return
     }
-    return requestThumb(shape, glaze, setUrl, priority)
-  }, [shape, glaze, priority])
+    return requestThumb(shape, glaze, pattern, setUrl, priority)
+  }, [shape, glaze, pattern, priority])
   return url
 }
