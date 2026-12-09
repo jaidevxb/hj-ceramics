@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion'
 import useNavHidden from './useNavHidden.js'
 import { SITE } from '../data/site.js'
 import { useShop } from '../store.jsx'
@@ -17,6 +17,9 @@ const LINKS = [
 export default function Nav() {
   const { count, setCartOpen } = useShop()
   const hidden = useNavHidden()
+  const { scrollY } = useScroll()
+  const [scrolled, setScrolled] = useState(false)
+  useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 40))
   const [open, setOpen] = useState(false)
 
   const go = (id) => {
@@ -26,6 +29,16 @@ export default function Nav() {
 
   return (
     <>
+      {/* Frosted glass bar — sits beneath both nav layers so the blended text
+          and the clay mark float on top of it. Fades in once you leave the top. */}
+      <motion.div
+        aria-hidden
+        initial={false}
+        animate={{ y: hidden && !open ? -110 : 0, opacity: scrolled && !open ? 1 : 0 }}
+        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-[49] h-[76px] border-b border-white/25 bg-[linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.04))] shadow-[0_10px_30px_-18px_rgba(23,21,18,0.35)] backdrop-blur-xl backdrop-saturate-150 md:h-[92px]"
+      />
+
       {/* The clay mark lives on its own layer so it keeps its true colour —
           the text layer below uses difference-blending to stay legible on
           both light and dark sections. */}

@@ -89,7 +89,7 @@ export default function Collection() {
       {/* filter bar */}
       <div
         className={`sticky z-30 mb-10 rounded-[1.4rem] border border-ink/10 bg-paper/80 p-2 backdrop-blur-xl transition-[top,box-shadow] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${
-          navHidden ? 'top-3 shadow-[0_12px_40px_-20px_rgba(23,21,18,0.35)]' : 'top-[72px] md:top-[84px]'
+          navHidden ? 'top-3 shadow-[0_12px_40px_-20px_rgba(23,21,18,0.35)]' : 'top-[84px] md:top-[104px]'
         }`}
       >
         <div className="flex flex-wrap items-center gap-1">
