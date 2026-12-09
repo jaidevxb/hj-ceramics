@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, ContactShadows } from '@react-three/drei'
-import { motion, useScroll, useTransform, useMotionValueEvent, useInView } from 'framer-motion'
+import { Environment, Lightformer, ContactShadows, PerformanceMonitor } from '@react-three/drei'
+import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useInView } from 'framer-motion'
 import * as THREE from 'three'
 import { shell, PROFILES } from '../three/shapes.js'
-import { getRingsTexture, getSpeckleTexture, enablePaint, setPattern as paintMaterial } from '../three/materials.js'
-import { getPatternPreview } from '../three/patterns.js'
+import { getRingsTexture, getSpeckleTexture, enablePaint } from '../three/materials.js'
+import { getPatternPreview, getPatternTexture } from '../three/patterns.js'
 import { PATTERNS, PAINTED } from '../data/patterns.js'
 import { useShop } from '../store.jsx'
 import { SITE, formatPrice } from '../data/site.js'
@@ -38,10 +38,12 @@ const C = {
 }
 
 const PAPER = '#F6F2EB'
+const HERO_CYCLE = 4.2 // seconds per showcased design
+const HERO_DESIGNS = ['kolam', 'indigo', 'lotus', 'paisley', 'kantha', 'bands']
 const SOOT = '#0E0B09'
 
 // ── the vessel ───────────────────────────────────────────────
-function Vessel({ progress, pattern }) {
+function Vessel({ progress, pattern, hero }) {
   const group = useRef()
   const glazeMesh = useRef()
   const spin = useRef({ angle: -0.6, speed: 0.25 })
@@ -88,8 +90,10 @@ function Vessel({ progress, pattern }) {
   )
   useEffect(() => {
     enablePaint(glaze)
-    paintMaterial(glaze, pattern)
-  }, [glaze, pattern])
+  }, [glaze])
+  // hero showcase: each design is brushed on, held, then wiped for the next
+  const heroClock = useRef({ key: null, start: 0 })
+  const smoothReveal = useRef(1)
 
   useFrame((state, dt) => {
     const p = progress.get()
@@ -172,12 +176,29 @@ function Vessel({ progress, pattern }) {
     glaze.emissiveIntensity = heat * 1.5 * flicker
     state.scene.environmentIntensity = 1 - heat * 0.75
 
-    // ── overglaze painting: the brush sweeps once around the piece
+    // ── overglaze painting
     const u = glaze.userData.paint
     if (u) {
-      const paintT = range(p, T.paint)
-      u.paintOpacity.value = u.paintMap.value && p > T.paint[0] ? 1 : 0
-      u.paintReveal.value = paintT >= 1 ? 1 : ease(paintT) * 0.999
+      const now = state.clock.elapsedTime
+      if (p < T.drain[1]) {
+        // hero: showcase designs; the paint drains away with the glaze on scroll
+        if (heroClock.current.key !== hero) heroClock.current = { key: hero, start: now }
+        const t = now - heroClock.current.start
+        let r = t < 1.1 ? ease(t / 1.1) : t > HERO_CYCLE - 0.9 ? 1 - ease((t - (HERO_CYCLE - 0.9)) / 0.9) : 1
+        if (p > 0.004) r = 1 // once scrolling starts, hold the full design
+        smoothReveal.current += (r - smoothReveal.current) * Math.min(1, dt * 10)
+        u.paintMap.value = getPatternTexture(hero)
+        u.paintOpacity.value = 1
+        u.paintReveal.value = smoothReveal.current >= 0.999 ? 1 : smoothReveal.current
+      } else if (p > T.paint[0]) {
+        // story: the brush sweeps once around the piece
+        const paintT = range(p, T.paint)
+        u.paintMap.value = getPatternTexture(pattern)
+        u.paintOpacity.value = 1
+        u.paintReveal.value = paintT >= 1 ? 1 : ease(paintT) * 0.999
+      } else {
+        u.paintOpacity.value = 0
+      }
     }
   })
 
@@ -273,17 +294,17 @@ function Studio() {
   )
 }
 
-function Scene({ progress, pattern }) {
+function Scene({ progress, pattern, hero }) {
   return (
     <>
       <ambientLight intensity={0.25} />
-      <directionalLight position={[-3, 5, 4]} intensity={1.6} color="#fff2e4" castShadow />
+      <directionalLight position={[-3, 5, 4]} intensity={1.6} color="#fff2e4" />
       <directionalLight position={[4, 2, -3]} intensity={0.8} color="#dfe8ff" />
       <Studio />
       <KilnLights progress={progress} />
-      <Vessel progress={progress} pattern={pattern} />
+      <Vessel progress={progress} pattern={pattern} hero={hero} />
       <Embers progress={progress} />
-      <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={6} blur={2.6} far={2.2} resolution={512} color="#2a1a10" />
+      <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={6} blur={2.6} far={2.2} resolution={256} color="#2a1a10" />
       <CameraRig progress={progress} />
     </>
   )
@@ -302,9 +323,9 @@ function Beat({ progress, from, to, align = 'left', dark = false, children }) {
   return (
     <motion.div
       style={{ opacity, y, filter, pointerEvents }}
-      className={`absolute inset-x-6 bottom-10 z-20 md:inset-x-auto md:bottom-auto md:top-1/2 md:w-[min(30vw,26rem)] md:-translate-y-1/2 ${
+      className={`absolute inset-x-4 bottom-6 z-20 rounded-3xl p-5 backdrop-blur-md md:inset-x-auto md:bottom-auto md:top-1/2 md:w-[min(30vw,26rem)] md:-translate-y-1/2 md:rounded-none md:bg-transparent md:p-0 md:backdrop-blur-none ${
         align === 'left' ? 'md:left-[6vw]' : 'md:right-[6vw]'
-      } ${dark ? 'text-paper' : 'text-ink'}`}
+      } ${dark ? 'bg-soot/55 text-paper' : 'bg-paper/70 text-ink'}`}
     >
       {children}
     </motion.div>
@@ -323,11 +344,21 @@ export default function Journey() {
   const { pattern, setPattern } = useShop()
   // the story always paints something — default to Kolam until a design is chosen
   const storyPattern = pattern === 'none' ? 'kolam' : pattern
+  const [heroIdx, setHeroIdx] = useState(0)
+  const [atTop, setAtTop] = useState(true)
+  const [dpr, setDpr] = useState(1.5)
+  useEffect(() => {
+    if (!atTop) return
+    const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_DESIGNS.length), HERO_CYCLE * 1000)
+    return () => clearInterval(id)
+  }, [atTop])
+  const heroDesign = HERO_DESIGNS[heroIdx]
 
   useMotionValueEvent(progress, 'change', (p) => {
     let s = -1
     STAGE_AT.forEach((at, i) => p >= at && (s = i))
     setStage(s)
+    setAtTop(p < 0.004)
     setDark(p > 0.545 && p < 0.71)
   })
 
@@ -395,12 +426,63 @@ export default function Journey() {
           </motion.div>
         </motion.div>
 
+        {/* hero backdrop: porcelain disc + slowly turning maker's ring behind the vessel */}
+        <motion.div
+          style={{ opacity: heroOpacity }}
+          className="pointer-events-none absolute left-1/2 top-[56%] z-0 aspect-square w-[88vw] -translate-x-1/2 -translate-y-1/2 md:left-[72%] md:top-1/2 md:w-[min(40vw,72vh)]"
+        >
+          <motion.div
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 1.5, duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-[9%] rounded-full bg-[radial-gradient(circle_at_50%_40%,#FFFFFF_0%,#ECE5D9_55%,#E4D9C8_100%)] shadow-[inset_0_-30px_60px_-30px_rgba(180,88,58,0.18)]"
+          />
+          <motion.svg
+            viewBox="0 0 200 200"
+            className="absolute inset-0 h-full w-full text-ink/45"
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 60, ease: 'linear' }}
+          >
+            <defs>
+              <path id="hero-ring" d="M100 100m-92 0a92 92 0 1 1 184 0a92 92 0 1 1 -184 0" />
+            </defs>
+            <text fontSize="5.6" letterSpacing="2.4" fill="currentColor" style={{ fontFamily: 'Inter, sans-serif', fontWeight: 500 }}>
+              <textPath href="#hero-ring" textLength="574" lengthAdjust="spacing">
+                HAND-THROWN · FIRED TWICE · HAND-PAINTED · COIMBATORE · SINCE {SITE.established} ·
+              </textPath>
+            </text>
+          </motion.svg>
+        </motion.div>
+
+        <motion.div
+          style={{ opacity: heroOpacity }}
+          className="pointer-events-none absolute bottom-[9%] left-[72%] z-20 hidden -translate-x-1/2 md:block"
+        >
+          <div className="flex items-center gap-3 rounded-full border border-ink/10 bg-paper/70 py-2 pl-2 pr-4 backdrop-blur">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={heroDesign}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.5 }}
+                className="flex items-center gap-3"
+              >
+                <span className="block h-6 w-12 rounded-full bg-cover bg-center ring-1 ring-ink/10" style={{ backgroundImage: `url(${getPatternPreview(heroDesign)})` }} />
+                <span className="text-xs">
+                  <span className="text-ink/50">Hand-painted · </span>
+                  {PATTERNS[heroDesign].name}
+                </span>
+              </motion.span>
+            </AnimatePresence>
+          </div>
+        </motion.div>
+
         {/* the 3D vessel */}
         <div className="absolute inset-0 z-10">
           <Canvas
             frameloop={inView ? 'always' : 'never'}
-            dpr={[1, 2]}
-            shadows
+            dpr={dpr}
             gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             camera={{ position: [0, 0.5, 6.2], fov: 30 }}
             onCreated={({ gl }) => {
@@ -409,7 +491,9 @@ export default function Journey() {
               gl.toneMappingExposure = 1.05
             }}
           >
-            <Scene progress={progress} pattern={storyPattern} />
+            {/* adaptive resolution: drops pixel ratio on slower machines, raises it on fast ones */}
+            <PerformanceMonitor onIncline={() => setDpr(Math.min(2, window.devicePixelRatio))} onDecline={() => setDpr(1)} flipflops={3} onFallback={() => setDpr(1)} />
+            <Scene progress={progress} pattern={storyPattern} hero={heroDesign} />
           </Canvas>
         </div>
 
@@ -489,10 +573,10 @@ export default function Journey() {
 
         <Beat progress={progress} from={0.72} to={0.875} align="right">
           <p className="eyebrow mb-5 text-clay">V — Brush</p>
-          <h2 className="font-display text-[clamp(2.4rem,4.4vw,4.4rem)] leading-[0.95]">
+          <h2 className="font-display text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.95]">
             Then, by hand. <em>One brush, one breath.</em>
           </h2>
-          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink/70">
+          <p className="mt-5 hidden max-w-sm text-[15px] leading-relaxed text-ink/70 md:block">
             Overglaze colours painted freehand with a squirrel-hair brush, then fixed in a third, gentler firing at 800°C. Pick a design —
             we’ll paint the whole shop with it.
           </p>
