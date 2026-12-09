@@ -10,7 +10,7 @@ import { PATTERNS, PAINTED } from '../data/patterns.js'
 import { useShop } from '../store.jsx'
 import { SITE, formatPrice } from '../data/site.js'
 import { PRODUCTS, priceFor } from '../data/products.js'
-import { scrollToId } from './scroll.js'
+import { scrollToId, scrollToStory } from './scroll.js'
 
 // ── timeline (0 → 1 over the pinned section) ─────────────────
 const T = {
@@ -426,7 +426,7 @@ export default function Journey() {
               <button data-cursor="Shop" onClick={() => scrollToId('collection')} className="rounded-full bg-ink px-6 py-3 text-sm text-paper transition hover:bg-clay">
                 Shop the collection
               </button>
-              <button data-cursor="Watch" onClick={() => scrollToId('story', window.innerHeight * 1.2)} className="rounded-full border border-ink/20 px-6 py-3 text-sm transition hover:border-ink">
+              <button data-cursor="Watch" onClick={() => scrollToStory(0.2)} className="rounded-full border border-ink/20 px-6 py-3 text-sm transition hover:border-ink">
                 See how it’s made
               </button>
             </div>

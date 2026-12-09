@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { ReactLenis } from 'lenis/react'
+import { useEffect } from 'react'
+import { ReactLenis, useLenis } from 'lenis/react'
 import { setLenis } from './components/scroll.js'
 import Loader from './components/Loader.jsx'
 import Nav from './components/Nav.jsx'
@@ -18,17 +18,24 @@ import Marquee from './components/Marquee.jsx'
 
 const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function App() {
-  const lenisRef = useRef(null)
-
+// Lives inside <ReactLenis> so it receives the instance once it exists.
+function LenisBridge() {
+  const lenis = useLenis()
   useEffect(() => {
-    setLenis(lenisRef.current?.lenis ?? null)
+    setLenis(lenis ?? null)
+  }, [lenis])
+  return null
+}
+
+export default function App() {
+  useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
   }, [])
 
   return (
-    <ReactLenis root ref={lenisRef} options={{ lerp: reduced ? 1 : 0.085, wheelMultiplier: 0.9, smoothWheel: !reduced }}>
+    <ReactLenis root options={{ lerp: reduced ? 1 : 0.085, wheelMultiplier: 0.9, smoothWheel: !reduced }}>
+      <LenisBridge />
       <Loader />
       <Cursor />
       <Nav />
