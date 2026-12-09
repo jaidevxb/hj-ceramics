@@ -5,7 +5,6 @@ import { SITE } from '../data/site.js'
 import { useShop } from '../store.jsx'
 import { scrollToId } from './scroll.js'
 import { LogoMark, Wordmark } from './Logo.jsx'
-import LiquidGlass from './LiquidGlass.jsx'
 
 const LINKS = [
   ['story', 'The Craft'],
@@ -27,17 +26,15 @@ export default function Nav() {
 
   return (
     <>
-      {/* Liquid Glass capsule — floats beneath both nav layers so the blended
-          text and the clay mark sit on top of it, like an iOS toolbar. */}
+      {/* Frosted glass bar (same material as the shop filter bar) — sits under
+          both nav layers so the blended text and the clay mark float on top. */}
       <motion.div
         aria-hidden
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: hidden && !open ? -110 : 0, opacity: open ? 0 : 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
-        className="pointer-events-none fixed inset-x-2 top-2 z-[49] md:inset-x-5 md:top-[10px]"
-      >
-        <LiquidGlass className="h-[60px] w-full rounded-full md:h-[72px]" />
-      </motion.div>
+        className="pointer-events-none fixed inset-x-0 top-0 z-[49] h-[76px] border-b border-ink/10 bg-paper/90 shadow-[0_12px_40px_-20px_rgba(23,21,18,0.35)] backdrop-blur-xl md:h-[92px]"
+      />
 
       {/* The clay mark lives on its own layer so it keeps its true colour —
           the text layer below uses difference-blending to stay legible on
@@ -46,7 +43,7 @@ export default function Nav() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: hidden && !open ? -110 : 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
-        className="pointer-events-none fixed left-0 top-0 z-[51] flex h-[76px] items-center px-6 md:h-[92px] md:px-14"
+        className="pointer-events-none fixed left-0 top-0 z-[51] flex h-[76px] items-center px-5 md:h-[92px] md:px-10"
       >
         <button onClick={() => go('story')} data-cursor="Top" aria-label={SITE.brand} className="pointer-events-auto transition-transform duration-500 hover:-rotate-6 hover:scale-105">
           <LogoMark size={40} className="md:hidden" />
@@ -60,7 +57,7 @@ export default function Nav() {
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
         className="fixed inset-x-0 top-0 z-50 text-white mix-blend-difference"
       >
-        <div className="flex h-[76px] items-center justify-between px-6 md:h-[92px] md:px-14">
+        <div className="flex h-[76px] items-center justify-between px-5 md:h-[92px] md:px-10">
           <button onClick={() => go('story')} className="pl-[46px] text-[22px] md:pl-[56px] md:text-[27px]" data-cursor="Top" aria-label={SITE.brand}>
             <Wordmark />
           </button>

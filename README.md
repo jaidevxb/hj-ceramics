@@ -155,7 +155,7 @@ The logo is **The Vessel**: the exact wall profile of the 3D Kiln Vessel, mirror
 | Component | Where | UX purpose |
 |---|---|---|
 | **Loader / kiln counter** | First load | Dark kiln theme with the ember vessel mark. Covers asset loading with a brand moment (0 → 1280°) instead of a spinner |
-| **Liquid Glass navigation** | Global | Apple-style floating glass capsule: content behind it bends and magnifies at the edges (an SVG displacement-map lens with a slight prismatic fringe), with bright rims and a highlight that follows the pointer. Falls back to frosted blur in Safari/Firefox. Blend-mode text stays readable on light and dark sections; the clay logo sits on its own layer so it keeps its colour; hides on scroll down and returns on scroll up |
+| **Glass navigation bar** | Global | Full-width frosted-glass bar (same material as the shop filter bar). Blend-mode text stays readable on light and dark sections; the clay logo sits on its own layer so it keeps its colour; hides on scroll down and returns on scroll up |
 | **Mobile menu** | < 768 px | Full-screen clip-path reveal with staggered links |
 | **Bag button with live counter** | Nav | Count rolls when items are added: instant feedback |
 | **Pinned 3D scroll story** | Story | Product storytelling; the stage rail shows where you are |
@@ -271,7 +271,6 @@ src/
     ├── CartDrawer.jsx      bag + WhatsApp checkout
     ├── Logo.jsx            vessel mark + wordmark
     ├── PatternChips.jsx    hand-painted design swatches
-    ├── LiquidGlass.jsx     refractive glass capsule (nav)
     ├── useNavHidden.js     shared scroll-direction state (nav + filter bar)
     ├── Stage3D.jsx         shared studio lighting
     └── scroll.js           smooth-scroll helpers
