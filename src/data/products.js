@@ -1,4 +1,5 @@
 import { GLAZES } from './glazes.js'
+import { PATTERNS } from './patterns.js'
 
 // Product catalogue. Prices are in INR and are placeholders — update freely.
 // `shape` maps to a procedural 3D model in src/three/shapes.js, so every
@@ -273,17 +274,18 @@ export const PRODUCTS = [
   },
 ]
 
-export function priceFor(product, optionIndex = 0, glazeKey) {
+export function priceFor(product, optionIndex = 0, glazeKey, patternKey = 'none') {
   const opt = product.options.list[optionIndex] ?? product.options.list[0]
-  const premium = glazeKey ? (GLAZE_PREMIUM[glazeKey] ?? 0) : 0
+  const glaze = glazeKey ? (GLAZE_PREMIUM[glazeKey] ?? 0) : 0
+  const paint = PATTERNS[patternKey]?.premium ?? 0
   if (product.options.kind === 'size') {
-    return Math.round((product.price * opt.mult + premium) / 10) * 10
+    return Math.round((product.price * opt.mult + glaze + paint * opt.mult) / 10) * 10
   }
-  return Math.round(((product.price + premium) * opt.qty * (1 - opt.discount)) / 10) * 10
+  return Math.round(((product.price + glaze + paint) * opt.qty * (1 - opt.discount)) / 10) * 10
 }
 
-export function fromPrice(product) {
-  return Math.min(...product.options.list.map((_, i) => priceFor(product, i)))
+export function fromPrice(product, patternKey = 'none') {
+  return Math.min(...product.options.list.map((_, i) => priceFor(product, i, undefined, patternKey)))
 }
 
 const GLAZE_PREMIUM = Object.fromEntries(Object.entries(GLAZES).map(([k, g]) => [k, g.premium]))

@@ -14,6 +14,8 @@ export function ShopProvider({ children }) {
   const [cartOpen, setCartOpen] = useState(false)
   const [quickView, setQuickView] = useState(null) // { product, glaze }
   const [glazeFilter, setGlazeFilter] = useState(null)
+  // the hand-painted design shown across the whole site ('none' = plain glaze)
+  const [pattern, setPattern] = useState('none')
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export function ShopProvider({ children }) {
   }, [items])
 
   const add = useCallback((line) => {
-    const key = `${line.productId}|${line.glaze}|${line.optionIndex}`
+    const key = `${line.productId}|${line.glaze}|${line.pattern ?? 'none'}|${line.optionIndex}`
     setItems((prev) => {
       const found = prev.find((x) => x.key === key)
       if (found) return prev.map((x) => (x.key === key ? { ...x, qty: x.qty + (line.qty ?? 1) } : x))
@@ -40,8 +42,8 @@ export function ShopProvider({ children }) {
   const subtotal = items.reduce((a, x) => a + x.qty * x.unitPrice, 0)
 
   const value = useMemo(
-    () => ({ items, add, setQty, clear, count, subtotal, cartOpen, setCartOpen, quickView, setQuickView, glazeFilter, setGlazeFilter, toast, setToast }),
-    [items, add, setQty, clear, count, subtotal, cartOpen, quickView, glazeFilter, toast],
+    () => ({ items, add, setQty, clear, count, subtotal, cartOpen, setCartOpen, quickView, setQuickView, glazeFilter, setGlazeFilter, pattern, setPattern, toast, setToast }),
+    [items, add, setQty, clear, count, subtotal, cartOpen, quickView, glazeFilter, pattern, toast],
   )
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
 }

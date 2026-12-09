@@ -1,23 +1,27 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, ContactShadows } from '@react-three/drei'
 import { motion, useScroll, useTransform, useMotionValueEvent, useInView } from 'framer-motion'
 import * as THREE from 'three'
 import { shell, PROFILES } from '../three/shapes.js'
-import { getRingsTexture, getSpeckleTexture } from '../three/materials.js'
+import { getRingsTexture, getSpeckleTexture, enablePaint, setPattern as paintMaterial } from '../three/materials.js'
+import { getPatternPreview } from '../three/patterns.js'
+import { PATTERNS, PAINTED } from '../data/patterns.js'
+import { useShop } from '../store.jsx'
 import { SITE, formatPrice } from '../data/site.js'
-import { PRODUCTS } from '../data/products.js'
+import { PRODUCTS, priceFor } from '../data/products.js'
 import { scrollToId } from './scroll.js'
 
 // ── timeline (0 → 1 over the pinned section) ─────────────────
 const T = {
-  heroOut: 0.09,
-  drain: [0.1, 0.19],
-  rise: [0.2, 0.34],
-  bisque: [0.37, 0.47],
-  glaze: [0.52, 0.63],
-  kiln: [0.67, 0.85],
-  reveal: 0.87,
+  heroOut: 0.075,
+  drain: [0.085, 0.16],
+  rise: [0.165, 0.28],
+  bisque: [0.305, 0.39],
+  glaze: [0.43, 0.52],
+  kiln: [0.555, 0.7],
+  paint: [0.745, 0.86],
+  reveal: 0.895,
 }
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
@@ -37,7 +41,7 @@ const PAPER = '#F6F2EB'
 const SOOT = '#0E0B09'
 
 // ── the vessel ───────────────────────────────────────────────
-function Vessel({ progress }) {
+function Vessel({ progress, pattern }) {
   const group = useRef()
   const glazeMesh = useRef()
   const spin = useRef({ angle: -0.6, speed: 0.25 })
@@ -82,6 +86,10 @@ function Vessel({ progress }) {
       }),
     [plane],
   )
+  useEffect(() => {
+    enablePaint(glaze)
+    paintMaterial(glaze, pattern)
+  }, [glaze, pattern])
 
   useFrame((state, dt) => {
     const p = progress.get()
@@ -93,7 +101,7 @@ function Vessel({ progress }) {
     const mobile = aspect < 0.8
     const base = mobile ? 0.74 : aspect < 1.2 ? 0.88 : 1
     // hero: vessel sits beside the headline, then glides to centre stage
-    const heroK = 1 - ease(clamp01(p / 0.12))
+    const heroK = 1 - ease(clamp01(p / 0.1))
     const vw = state.viewport.getCurrentViewport(state.camera, [0, 0, 0]).width
     g.position.x = mobile ? 0 : heroK * vw * 0.22
     const yShift = mobile ? 0.38 - heroK * 0.62 : 0
@@ -113,8 +121,10 @@ function Vessel({ progress }) {
     g.position.y = baseY
 
     // ── spin: lazy turntable, fast on the wheel
-    const onWheel = clamp01(range(p, [0.16, 0.2]) - range(p, [0.33, 0.37]))
-    const targetSpeed = 0.28 + onWheel * 5.2
+    const onWheel = clamp01(range(p, [0.13, 0.165]) - range(p, [0.27, 0.305]))
+    // the banding wheel turns steadily while the brush works
+    const banding = clamp01(range(p, [0.72, 0.75]) - range(p, [0.86, 0.89]))
+    const targetSpeed = 0.28 + onWheel * 5.2 + banding * 0.9
     spin.current.speed += (targetSpeed - spin.current.speed) * Math.min(1, dt * 3)
     spin.current.angle += spin.current.speed * dt
     g.rotation.y = spin.current.angle
@@ -161,6 +171,14 @@ function Vessel({ progress }) {
     body.emissiveIntensity = heat * 1.2 * flicker
     glaze.emissiveIntensity = heat * 1.5 * flicker
     state.scene.environmentIntensity = 1 - heat * 0.75
+
+    // ── overglaze painting: the brush sweeps once around the piece
+    const u = glaze.userData.paint
+    if (u) {
+      const paintT = range(p, T.paint)
+      u.paintOpacity.value = u.paintMap.value && p > T.paint[0] ? 1 : 0
+      u.paintReveal.value = paintT >= 1 ? 1 : ease(paintT) * 0.999
+    }
   })
 
   return (
@@ -255,7 +273,7 @@ function Studio() {
   )
 }
 
-function Scene({ progress }) {
+function Scene({ progress, pattern }) {
   return (
     <>
       <ambientLight intensity={0.25} />
@@ -263,7 +281,7 @@ function Scene({ progress }) {
       <directionalLight position={[4, 2, -3]} intensity={0.8} color="#dfe8ff" />
       <Studio />
       <KilnLights progress={progress} />
-      <Vessel progress={progress} />
+      <Vessel progress={progress} pattern={pattern} />
       <Embers progress={progress} />
       <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={6} blur={2.6} far={2.2} resolution={512} color="#2a1a10" />
       <CameraRig progress={progress} />
@@ -293,8 +311,8 @@ function Beat({ progress, from, to, align = 'left', dark = false, children }) {
   )
 }
 
-const STAGES = ['Earth', 'Wheel', 'Bisque', 'Glaze', 'Fire', 'Vessel']
-const STAGE_AT = [0.1, 0.2, 0.36, 0.5, 0.67, 0.86]
+const STAGES = ['Earth', 'Wheel', 'Bisque', 'Glaze', 'Fire', 'Brush', 'Vessel']
+const STAGE_AT = [0.085, 0.165, 0.3, 0.41, 0.555, 0.72, 0.89]
 
 export default function Journey() {
   const ref = useRef(null)
@@ -302,28 +320,35 @@ export default function Journey() {
   const inView = useInView(ref, { margin: '200px 0px' })
   const [stage, setStage] = useState(-1)
   const [dark, setDark] = useState(false)
+  const { pattern, setPattern } = useShop()
+  // the story always paints something — default to Kolam until a design is chosen
+  const storyPattern = pattern === 'none' ? 'kolam' : pattern
 
   useMotionValueEvent(progress, 'change', (p) => {
     let s = -1
     STAGE_AT.forEach((at, i) => p >= at && (s = i))
     setStage(s)
-    setDark(p > 0.66 && p < 0.86)
+    setDark(p > 0.545 && p < 0.71)
   })
 
-  const bg = useTransform(progress, [0, 0.16, 0.26, 0.4, 0.5, 0.64, 0.69, 0.84, 0.89], [PAPER, PAPER, '#EEE3D5', '#EEE3D5', PAPER, PAPER, SOOT, SOOT, PAPER])
+  const bg = useTransform(
+    progress,
+    [0, 0.13, 0.215, 0.33, 0.41, 0.53, 0.57, 0.69, 0.73, 0.76, 0.86, 0.9],
+    [PAPER, PAPER, '#EEE3D5', '#EEE3D5', PAPER, PAPER, SOOT, SOOT, PAPER, '#F2E9DC', '#F2E9DC', PAPER],
+  )
   const heroOpacity = useTransform(progress, [0, T.heroOut], [1, 0])
   const heroY = useTransform(progress, [0, T.heroOut], [0, -80])
   const heroEvents = useTransform(heroOpacity, (o) => (o > 0.3 ? 'auto' : 'none'))
   const cueOpacity = useTransform(progress, [0, 0.03], [1, 0])
-  const temp = useTransform(progress, [0.68, 0.78], [24, 1280], { clamp: true })
+  const temp = useTransform(progress, [0.56, 0.64], [24, 1280], { clamp: true })
   const tempText = useTransform(temp, (t) => Math.round(t).toLocaleString('en-IN'))
-  const glow = useTransform(progress, [0.67, 0.76, 0.85], [0, 1, 0])
+  const glow = useTransform(progress, [0.555, 0.63, 0.7], [0, 1, 0])
   const railColor = dark ? 'text-paper' : 'text-ink'
 
   const vessel = PRODUCTS.find((p) => p.id === 'kiln-vessel')
 
   return (
-    <section ref={ref} id="story" className="relative h-[720vh]">
+    <section ref={ref} id="story" className="relative h-[880vh]">
       <motion.div style={{ backgroundColor: bg }} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* ember vignette */}
         <motion.div
@@ -384,7 +409,7 @@ export default function Journey() {
               gl.toneMappingExposure = 1.05
             }}
           >
-            <Scene progress={progress} />
+            <Scene progress={progress} pattern={storyPattern} />
           </Canvas>
         </div>
 
@@ -418,7 +443,7 @@ export default function Journey() {
         </div>
 
         {/* beats */}
-        <Beat progress={progress} from={0.15} to={0.34} align="left">
+        <Beat progress={progress} from={0.125} to={0.285} align="left">
           <p className="eyebrow mb-5 text-clay">I — Earth &amp; Wheel</p>
           <h2 className="font-display text-[clamp(2.4rem,4.4vw,4.4rem)] leading-[0.95]">
             Every piece begins as a fistful of <em>river clay.</em>
@@ -429,7 +454,7 @@ export default function Journey() {
           </p>
         </Beat>
 
-        <Beat progress={progress} from={0.35} to={0.5} align="right">
+        <Beat progress={progress} from={0.29} to={0.415} align="right">
           <p className="eyebrow mb-5 text-clay">II — Bisque</p>
           <h2 className="font-display text-[clamp(2.4rem,4.4vw,4.4rem)] leading-[0.95]">
             Dried for a week. <em>Fired once at 900°C.</em>
@@ -439,7 +464,7 @@ export default function Journey() {
           </p>
         </Beat>
 
-        <Beat progress={progress} from={0.5} to={0.66} align="left">
+        <Beat progress={progress} from={0.415} to={0.545} align="left">
           <p className="eyebrow mb-5 text-clay">III — Glaze</p>
           <h2 className="font-display text-[clamp(2.4rem,4.4vw,4.4rem)] leading-[0.95]">
             Dipped by hand. <em>Never sprayed.</em>
@@ -450,7 +475,7 @@ export default function Journey() {
           </p>
         </Beat>
 
-        <Beat progress={progress} from={0.67} to={0.85} align="right" dark>
+        <Beat progress={progress} from={0.555} to={0.705} align="right" dark>
           <p className="eyebrow mb-5 text-ember">IV — Fire</p>
           <div className="font-display text-[clamp(4.5rem,9vw,9rem)] leading-none tracking-tight">
             <motion.span>{tempText}</motion.span>
@@ -462,14 +487,28 @@ export default function Journey() {
           </p>
         </Beat>
 
-        <Beat progress={progress} from={0.87} to={1} align="left">
-          <p className="eyebrow mb-5 text-clay">{vessel.badge} · Celadon</p>
+        <Beat progress={progress} from={0.72} to={0.875} align="right">
+          <p className="eyebrow mb-5 text-clay">V — Brush</p>
+          <h2 className="font-display text-[clamp(2.4rem,4.4vw,4.4rem)] leading-[0.95]">
+            Then, by hand. <em>One brush, one breath.</em>
+          </h2>
+          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink/70">
+            Overglaze colours painted freehand with a squirrel-hair brush, then fixed in a third, gentler firing at 800°C. Pick a design —
+            we’ll paint the whole shop with it.
+          </p>
+          <PatternPicker value={storyPattern} onChange={setPattern} />
+        </Beat>
+
+        <Beat progress={progress} from={0.89} to={1} align="left">
+          <p className="eyebrow mb-5 text-clay">
+            {vessel.badge} · Celadon · {PATTERNS[storyPattern].name}
+          </p>
           <h2 className="font-display text-[clamp(3rem,5.6vw,5.8rem)] leading-[0.92]">{vessel.name}</h2>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink/70">{vessel.blurb}</p>
-          <p className="mt-6 font-display text-3xl">From {formatPrice(vessel.price * 0.75)}</p>
+          <p className="mt-6 font-display text-3xl">From {formatPrice(priceFor(vessel, 0, 'celadon', storyPattern))}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <button data-cursor="Shop" onClick={() => scrollToId('collection')} className="rounded-full bg-ink px-6 py-3 text-sm text-paper transition hover:bg-clay">
-              Shop the collection
+              Shop it painted
             </button>
             <button data-cursor="Play" onClick={() => scrollToId('glazes')} className="rounded-full border border-ink/20 px-6 py-3 text-sm transition hover:border-ink">
               Explore glazes
@@ -493,5 +532,34 @@ function SplitLine({ children, delay = 0, className = '' }) {
         {children}
       </motion.span>
     </span>
+  )
+}
+
+function PatternPicker({ value, onChange }) {
+  return (
+    <div className="mt-6">
+      <div className="grid grid-cols-3 gap-2">
+        {PAINTED.map((p) => {
+          const active = p.key === value
+          return (
+            <button
+              key={p.key}
+              onClick={() => onChange(p.key)}
+              data-cursor={active ? null : 'Paint'}
+              className={`group overflow-hidden rounded-xl border text-left transition ${active ? 'border-ink' : 'border-ink/10 hover:border-ink/40'}`}
+            >
+              <span
+                className="block h-10 w-full bg-cover bg-center transition-transform duration-700 group-hover:scale-110 md:h-12"
+                style={{ backgroundImage: `url(${getPatternPreview(p.key)})` }}
+              />
+              <span className={`block px-2 py-1.5 text-[11px] leading-tight ${active ? 'bg-ink text-paper' : 'bg-paper/70'}`}>{p.name}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-3 text-xs text-ink/50">
+        {PATTERNS[value].origin} · +{formatPrice(PATTERNS[value].premium)} per piece
+      </p>
+    </div>
   )
 }
