@@ -14,6 +14,11 @@ const H = 1024
 const Y = (v) => (1 - v) * H
 const TAU = Math.PI * 2
 
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
 function rng(seed) {
   let s = seed
   return () => ((s = (s * 16807) % 2147483647) / 2147483647)
@@ -27,17 +32,22 @@ function wrap(x, margin, fn) {
 }
 
 /** A tapered, slightly uneven brush stroke along a polyline. */
-function brush(g, pts, width, color, r, { alpha = 0.92, taper = true } = {}) {
+function brush(g, pts, width, color, r, { taper = true } = {}) {
+  // enamel paint is opaque: vary the *tone* along the stroke (load running
+  // out, pigment pooling) rather than its transparency, so dabs don't bead
+  const base = hexRgb(color)
   g.save()
-  g.strokeStyle = color
   g.lineCap = 'round'
   g.lineJoin = 'round'
   const n = pts.length
+  let load = 0.92 + r() * 0.08
   for (let i = 0; i < n - 1; i++) {
     const t = i / (n - 1)
     const prof = taper ? Math.max(0.28, Math.pow(Math.sin(Math.PI * (0.04 + t * 0.92)), 0.55)) : 1
-    g.globalAlpha = alpha * (0.8 + r() * 0.2)
-    g.lineWidth = width * prof * (0.88 + r() * 0.24)
+    load = Math.min(1, Math.max(0.78, load + (r() - 0.55) * 0.03))
+    const k = 1 + (1 - load) * 0.9
+    g.strokeStyle = `rgb(${Math.min(255, base[0] * k)},${Math.min(255, base[1] * k)},${Math.min(255, base[2] * k)})`
+    g.lineWidth = width * prof * (0.9 + r() * 0.2)
     g.beginPath()
     g.moveTo(pts[i][0], pts[i][1])
     g.lineTo(pts[i + 1][0], pts[i + 1][1])
@@ -111,7 +121,7 @@ function band(g, v, width, color, r, { wobble = 3, alpha = 0.92, pieces = 4 } = 
       const x = x0 + (x1 - x0) * t
       return [x, Y(v) + Math.sin((x / W) * TAU * k + phase) * wobble + (r() - 0.5) * 1.5]
     }, 60)
-    brush(g, pts, width, color, r, { alpha, taper: false })
+    brush(g, pts, width, color, r, { taper: false })
   }
 }
 
@@ -324,7 +334,7 @@ const DESIGNS = {
       const len = 30 + r() * 80
       wrap(x, 30, (xx) => {
         const pts = curve((t) => [xx + Math.sin(t * 4) * 2, Y(0.73) + 8 + t * len], 18)
-        brush(g, pts, 9, och, r, { alpha: 0.85 })
+        brush(g, pts, 9, och, r)
         blob(g, xx, Y(0.73) + 10 + len, 5, 6, 0, och, r, 0.8)
       })
     }
