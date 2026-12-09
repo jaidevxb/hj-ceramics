@@ -4,7 +4,7 @@
 
 A UI/UX project that turns a small, family-run kitchen and household ceramics shop into a cinematic, Apple-style product experience. Customers can still browse, compare prices and order in a few taps.
 
-**Live demo:** _coming soon (Vercel link)_ <!-- replace with the deployed URL -->
+**Live demo:** [hj-ceramics.vercel.app](https://hj-ceramics.vercel.app/)
 **Designed by:** [Harini Jayshree](https://www.linkedin.com/in/harini-jayshree-2a7a22344/)
 
 ---
@@ -155,7 +155,7 @@ The logo is **The Vessel**: the exact wall profile of the 3D Kiln Vessel, mirror
 | Component | Where | UX purpose |
 |---|---|---|
 | **Loader / kiln counter** | First load | Dark kiln theme with the ember vessel mark. Covers asset loading with a brand moment (0 → 1280°) instead of a spinner |
-| **Glass navigation bar** | Global | Full-width frosted-glass bar (same material as the shop filter bar). Blend-mode text stays readable on light and dark sections; the clay logo sits on its own layer so it keeps its colour; hides on scroll down and returns on scroll up |
+| **Glass navigation bar** | Global | Full-width glass bar that adapts to what's beneath it: frosted cream over light sections, smoky see-through glass over dark ones (the kiln, Our Kiln). Blend-mode text stays readable on light and dark sections; the clay logo sits on its own layer so it keeps its colour; hides on scroll down and returns on scroll up |
 | **Mobile menu** | < 768 px | Full-screen clip-path reveal with staggered links |
 | **Bag button with live counter** | Nav | Count rolls when items are added: instant feedback |
 | **Pinned 3D scroll story** | Story | Product storytelling; the stage rail shows where you are |
@@ -272,6 +272,7 @@ src/
     ├── Logo.jsx            vessel mark + wordmark
     ├── PatternChips.jsx    hand-painted design swatches
     ├── useNavHidden.js     shared scroll-direction state (nav + filter bar)
+    ├── useNavTheme.js      detects dark sections under the nav (adaptive glass)
     ├── Stage3D.jsx         shared studio lighting
     └── scroll.js           smooth-scroll helpers
 ```
@@ -292,7 +293,7 @@ npm run preview    # serve the production build
 1. Push this folder to a GitHub repository.
 2. On [vercel.com](https://vercel.com), choose **Add New → Project** and import the repo.
 3. Vercel detects **Vite** automatically. Build command: `npm run build`; output: `dist`.
-4. Deploy, then paste the URL into the **Live demo** line at the top of this README.
+4. Deploy. The live site is at [hj-ceramics.vercel.app](https://hj-ceramics.vercel.app/), and every push to `main` redeploys it automatically.
 
 ## 14. Customising the content
 

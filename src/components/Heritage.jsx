@@ -15,7 +15,7 @@ export default function Heritage() {
   const year = useTransform(scrollYProgress, [0, 1], [60, -60])
 
   return (
-    <section id="heritage" ref={ref} className="relative overflow-hidden bg-soot px-6 py-28 text-paper md:px-[6vw] md:py-40">
+    <section id="heritage" ref={ref} data-nav-theme="dark" className="relative overflow-hidden bg-soot px-6 py-28 text-paper md:px-[6vw] md:py-40">
       <motion.div style={{ x }} className="pointer-events-none absolute left-0 top-10 whitespace-nowrap font-display text-[22vw] leading-none text-paper/[0.04]">
         Since {SITE.established} — Since {SITE.established}
       </motion.div>

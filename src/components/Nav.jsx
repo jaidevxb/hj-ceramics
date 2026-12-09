@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useNavHidden from './useNavHidden.js'
+import useNavTheme from './useNavTheme.js'
 import { SITE } from '../data/site.js'
 import { useShop } from '../store.jsx'
 import { scrollToId } from './scroll.js'
@@ -17,6 +18,7 @@ const LINKS = [
 export default function Nav() {
   const { count, setCartOpen } = useShop()
   const hidden = useNavHidden()
+  const onDark = useNavTheme()
   const [open, setOpen] = useState(false)
 
   const go = (id) => {
@@ -33,7 +35,12 @@ export default function Nav() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: hidden && !open ? -110 : 0, opacity: open ? 0 : 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
-        className="pointer-events-none fixed inset-x-0 top-0 z-[49] h-[76px] border-b border-ink/10 bg-paper/90 shadow-[0_12px_40px_-20px_rgba(23,21,18,0.35)] backdrop-blur-xl md:h-[92px]"
+        data-nav-layer
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[49] h-[76px] border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,box-shadow] duration-700 md:h-[92px] ${
+          onDark
+            ? 'border-white/10 bg-soot/30 shadow-[0_12px_40px_-20px_rgba(0,0,0,0.6)]'
+            : 'border-ink/10 bg-paper/75 shadow-[0_12px_40px_-20px_rgba(23,21,18,0.35)]'
+        }`}
       />
 
       {/* The clay mark lives on its own layer so it keeps its true colour —
@@ -43,6 +50,7 @@ export default function Nav() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: hidden && !open ? -110 : 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}
+        data-nav-layer
         className="pointer-events-none fixed left-0 top-0 z-[51] flex h-[76px] items-center px-5 md:h-[92px] md:px-10"
       >
         <button onClick={() => go('story')} data-cursor="Top" aria-label={SITE.brand} className="pointer-events-auto transition-transform duration-500 hover:-rotate-6 hover:scale-105">
@@ -52,6 +60,7 @@ export default function Nav() {
       </motion.div>
 
       <motion.header
+        data-nav-layer
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: hidden && !open ? -110 : 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: hidden ? 0 : 0.1 }}

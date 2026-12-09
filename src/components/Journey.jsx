@@ -380,7 +380,7 @@ export default function Journey() {
 
   return (
     <section ref={ref} id="story" className="relative h-[880vh]">
-      <motion.div style={{ backgroundColor: bg }} className="sticky top-0 h-svh w-full overflow-hidden">
+      <motion.div style={{ backgroundColor: bg }} data-nav-theme={dark ? 'dark' : 'light'} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* ember vignette */}
         <motion.div
           style={{ opacity: glow }}
