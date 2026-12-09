@@ -39,6 +39,7 @@ const C = {
 
 const PAPER = '#F6F2EB'
 const HERO_CYCLE = 4.2 // seconds per showcased design
+const BRUSH_SECONDS = 1.6 // one full sweep of the brush in the Brush stage
 const HERO_DESIGNS = ['kolam', 'indigo', 'lotus', 'paisley', 'kantha', 'bands']
 const SOOT = '#0E0B09'
 
@@ -94,6 +95,7 @@ function Vessel({ progress, pattern, hero }) {
   // hero showcase: each design is brushed on, held, then wiped for the next
   const heroClock = useRef({ key: null, start: 0 })
   const smoothReveal = useRef(1)
+  const brushClock = useRef({ active: false, key: null, start: 0 })
 
   useFrame((state, dt) => {
     const p = progress.get()
@@ -127,7 +129,7 @@ function Vessel({ progress, pattern, hero }) {
     // ── spin: lazy turntable, fast on the wheel
     const onWheel = clamp01(range(p, [0.13, 0.165]) - range(p, [0.27, 0.305]))
     // the banding wheel turns steadily while the brush works
-    const banding = clamp01(range(p, [0.72, 0.75]) - range(p, [0.86, 0.89]))
+    const banding = clamp01(range(p, [0.72, 0.745]) - range(p, [0.875, 0.9]))
     const targetSpeed = 0.28 + onWheel * 5.2 + banding * 0.9
     spin.current.speed += (targetSpeed - spin.current.speed) * Math.min(1, dt * 3)
     spin.current.angle += spin.current.speed * dt
@@ -191,12 +193,17 @@ function Vessel({ progress, pattern, hero }) {
         u.paintOpacity.value = 1
         u.paintReveal.value = smoothReveal.current >= 0.999 ? 1 : smoothReveal.current
       } else if (p > T.paint[0]) {
-        // story: the brush sweeps once around the piece
-        const paintT = range(p, T.paint)
+        // story: on arriving at the Brush stage — and every time a new design
+        // is picked — the brush sweeps once around the piece, on its own clock,
+        // so the full design is always visible while the picker is on screen
+        const b = brushClock.current
+        if (!b.active || b.key !== pattern) brushClock.current = { active: true, key: pattern, start: now }
+        const t = (now - brushClock.current.start) / BRUSH_SECONDS
         u.paintMap.value = getPatternTexture(pattern)
         u.paintOpacity.value = 1
-        u.paintReveal.value = paintT >= 1 ? 1 : ease(paintT) * 0.999
+        u.paintReveal.value = t >= 1 ? 1 : ease(t) * 0.999
       } else {
+        brushClock.current.active = false
         u.paintOpacity.value = 0
       }
     }
