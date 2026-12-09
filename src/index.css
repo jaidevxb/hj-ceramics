@@ -32,6 +32,7 @@ html.lenis body {
 
 html {
   background: var(--color-paper);
+  scroll-behavior: smooth;
 }
 
 body {
