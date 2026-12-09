@@ -5,12 +5,14 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import * as THREE from 'three'
 import { GLAZE_LIST, GLAZES } from '../data/glazes.js'
 import { buildShape } from '../three/shapes.js'
-import { makeGlazeMaterial, getFreckleTexture } from '../three/materials.js'
+import { makeGlazeMaterial, getFreckleTexture, setPattern as paintMaterial } from '../three/materials.js'
+import { PATTERNS } from '../data/patterns.js'
+import PatternChips from './PatternChips.jsx'
 import { StudioLights } from './Stage3D.jsx'
 import { useShop } from '../store.jsx'
 import { scrollToId } from './scroll.js'
 
-function Trio({ glaze }) {
+function Trio({ glaze, pattern }) {
   const mat = useMemo(() => makeGlazeMaterial(glaze), []) // eslint-disable-line react-hooks/exhaustive-deps
   const target = useRef({ color: new THREE.Color(), rough: 0.2, coat: 1 })
 
@@ -46,6 +48,10 @@ function Trio({ glaze }) {
     mat.needsUpdate = true
   }, [glaze, mat])
 
+  useEffect(() => {
+    paintMaterial(mat, pattern)
+  }, [pattern, mat])
+
   useFrame((_, dt) => {
     const k = Math.min(1, dt * 3.5)
     mat.color.lerp(target.current.color, k)
@@ -63,7 +69,7 @@ const mix = (a, b, t) => {
 
 export default function GlazeStudio() {
   const [glaze, setGlaze] = useState('celadon')
-  const { setGlazeFilter } = useShop()
+  const { setGlazeFilter, pattern, setPattern } = useShop()
   const ref = useRef(null)
   const inView = useInView(ref, { margin: '200px 0px' })
   const g = GLAZES[glaze]
@@ -85,11 +91,11 @@ export default function GlazeStudio() {
         <div>
           <p className="eyebrow mb-5 text-stone">The Glaze Studio</p>
           <h2 className="max-w-[12ch] font-display text-[clamp(2.8rem,5.4vw,5.6rem)] leading-[0.92]">
-            Six glazes. <em>One table.</em>
+            Glaze it. <em>Paint it.</em>
           </h2>
         </div>
         <p className="max-w-sm text-[15px] leading-relaxed text-ink/65">
-          Tap a glaze and watch the whole set change. Drag to turn it in your hands. Every glaze is food-safe and mixed in our own studio.
+          Pick a glaze, then a hand-painted design, and watch the whole table change. Drag to turn it in your hands. Whatever you choose here follows you into the shop.
         </p>
       </div>
 
@@ -105,7 +111,7 @@ export default function GlazeStudio() {
             }}
           >
             <StudioLights />
-            <Trio glaze={glaze} />
+            <Trio glaze={glaze} pattern={pattern} />
             <ContactShadows position={[0, -0.5, 0]} opacity={0.38} scale={8} blur={2.4} far={2} color="#2a1a10" />
             <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.6} minPolarAngle={0.6} maxPolarAngle={1.35} target={[0, -0.1, 0]} />
           </Canvas>
@@ -114,6 +120,7 @@ export default function GlazeStudio() {
             <AnimatePresence mode="wait">
               <motion.span key={glaze} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="eyebrow">
                 {g.name}
+                {pattern !== 'none' && ` · ${PATTERNS[pattern].name}`}
               </motion.span>
             </AnimatePresence>
           </div>
@@ -158,12 +165,22 @@ export default function GlazeStudio() {
               )
             })}
           </div>
+          <div className="mt-8">
+            <div className="mb-3 flex items-baseline justify-between">
+              <p className="eyebrow text-ink/50">Hand-painted by us</p>
+              <p className="text-xs text-ink/45">{PATTERNS[pattern].premium > 0 ? `+₹${PATTERNS[pattern].premium.toLocaleString('en-IN')} per piece` : 'Optional'}</p>
+            </div>
+            <PatternChips value={pattern} onChange={setPattern} size="sm" layoutId="studio-pattern" />
+          </div>
           <button
             onClick={shop}
             data-cursor="Shop"
             className="group mt-8 flex items-center justify-between rounded-full bg-ink px-7 py-4 text-sm text-paper transition hover:bg-clay"
           >
-            <span>Shop everything in {g.name}</span>
+            <span>
+              Shop everything in {g.name}
+              {pattern !== 'none' && ` · ${PATTERNS[pattern].name}`}
+            </span>
             <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
           </button>
         </div>

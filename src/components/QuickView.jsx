@@ -7,18 +7,23 @@ import { GLAZES } from '../data/glazes.js'
 import { priceFor } from '../data/products.js'
 import { formatPrice } from '../data/site.js'
 import { buildShape, fitGroup, disposeGroup } from '../three/shapes.js'
-import { makeGlazeMaterial, applyGlaze } from '../three/materials.js'
+import { makeGlazeMaterial, applyGlaze, setPattern as paintMaterial } from '../three/materials.js'
+import { PATTERNS } from '../data/patterns.js'
+import PatternChips from './PatternChips.jsx'
 import { useShop } from '../store.jsx'
 import { StudioLights } from './Stage3D.jsx'
 import { lockScroll } from './scroll.js'
 
-function Model({ shape, glaze }) {
+function Model({ shape, glaze, pattern }) {
   const mat = useMemo(() => makeGlazeMaterial(glaze), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const obj = useMemo(() => fitGroup(buildShape(shape, mat), 2.1), [shape, mat])
+  const obj = useMemo(() => fitGroup(buildShape(shape, mat), 1.75), [shape, mat])
   useEffect(() => () => disposeGroup(obj), [obj])
   useEffect(() => {
     applyGlaze(mat, glaze)
   }, [glaze, mat])
+  useEffect(() => {
+    paintMaterial(mat, pattern)
+  }, [pattern, mat])
   return (
     <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.3}>
       <primitive object={obj} />
@@ -36,17 +41,18 @@ function AnimatedPrice({ value }) {
   return <motion.span className="tabular-nums">{text}</motion.span>
 }
 
-function Panel({ product, initialGlaze, onClose }) {
+function Panel({ product, initialGlaze, initialPattern = 'none', onClose }) {
   const { add } = useShop()
   const [glaze, setGlaze] = useState(initialGlaze)
+  const [pattern, setPattern] = useState(initialPattern)
   const [opt, setOpt] = useState(0)
   const [qty, setQty] = useState(1)
-  const unit = priceFor(product, opt, glaze)
+  const unit = priceFor(product, opt, glaze, pattern)
   const o = product.options.list[opt]
   const perPiece = product.options.kind === 'set' && o.qty > 1 ? unit / o.qty : null
 
   const addToBag = () => {
-    add({ productId: product.id, name: product.name, shape: product.shape, glaze, optionIndex: opt, optionLabel: o.label, unitPrice: unit, qty })
+    add({ productId: product.id, name: product.name, shape: product.shape, glaze, pattern, optionIndex: opt, optionLabel: o.label, unitPrice: unit, qty })
     onClose()
   }
 
@@ -67,10 +73,10 @@ function Panel({ product, initialGlaze, onClose }) {
           className="absolute inset-0"
           style={{ background: `radial-gradient(circle at 50% 55%, ${GLAZES[glaze].hex}40, transparent 60%)` }}
         />
-        <Canvas dpr={[1, 2]} camera={{ position: [0, 1.4, 5.6], fov: 30 }} gl={{ antialias: true, alpha: true }} onCreated={({ gl }) => (gl.toneMapping = THREE.ACESFilmicToneMapping)}>
+        <Canvas dpr={[1, 2]} camera={{ position: [0, 1.3, 6], fov: 30 }} gl={{ antialias: true, alpha: true }} onCreated={({ gl }) => (gl.toneMapping = THREE.ACESFilmicToneMapping)}>
           <StudioLights />
-          <Model shape={product.shape} glaze={glaze} />
-          <ContactShadows position={[0, -1.15, 0]} opacity={0.35} scale={6} blur={2.6} far={2.5} color="#2a1a10" />
+          <Model shape={product.shape} glaze={glaze} pattern={pattern} />
+          <ContactShadows position={[0, -1.0, 0]} opacity={0.35} scale={6} blur={2.6} far={2.5} color="#2a1a10" />
           <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={1.2} minPolarAngle={0.5} maxPolarAngle={1.6} />
         </Canvas>
         <p className="eyebrow pointer-events-none absolute bottom-5 left-6 text-ink/45">Drag to rotate</p>
@@ -110,6 +116,17 @@ function Panel({ product, initialGlaze, onClose }) {
               />
             ))}
           </div>
+        </div>
+
+        <div className="mt-7">
+          <div className="mb-3 flex justify-between text-xs">
+            <span className="eyebrow text-ink/45">Hand-painted</span>
+            <span>
+              {PATTERNS[pattern].name}
+              {PATTERNS[pattern].premium > 0 && <span className="text-ink/45"> · +{formatPrice(PATTERNS[pattern].premium)} per piece</span>}
+            </span>
+          </div>
+          <PatternChips value={pattern} onChange={setPattern} size="sm" layoutId="qv-pattern" />
         </div>
 
         <div className="mt-7">
@@ -187,7 +204,7 @@ export default function QuickView() {
           onClick={close}
           className="fixed inset-0 z-[70] flex items-end justify-center bg-soot/50 backdrop-blur-md md:items-center md:p-6"
         >
-          <Panel key={quickView.product.id} product={quickView.product} initialGlaze={quickView.glaze} onClose={close} />
+          <Panel key={quickView.product.id} product={quickView.product} initialGlaze={quickView.glaze} initialPattern={quickView.pattern} onClose={close} />
         </motion.div>
       )}
     </AnimatePresence>

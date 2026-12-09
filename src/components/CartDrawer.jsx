@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useShop, useThumb } from '../store.jsx'
 import { GLAZES } from '../data/glazes.js'
+import { PATTERNS } from '../data/patterns.js'
 import { SITE, formatPrice } from '../data/site.js'
 import { lockScroll } from './scroll.js'
 
@@ -27,7 +28,8 @@ function Line({ item }) {
         </div>
         <p className="mt-1 flex items-center gap-2 text-xs text-ink/50">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: GLAZES[item.glaze]?.hex }} />
-          {GLAZES[item.glaze]?.name} · {item.optionLabel}
+          {GLAZES[item.glaze]?.name}
+          {item.pattern && item.pattern !== 'none' && <span className="text-clay">· {PATTERNS[item.pattern]?.name}</span>} · {item.optionLabel}
         </p>
         <div className="mt-auto flex items-center justify-between pt-3">
           <div className="flex items-center rounded-full border border-ink/15 text-sm">
@@ -63,7 +65,7 @@ export default function CartDrawer() {
     [
       `Hello ${SITE.brand}! I'd like to order:`,
       '',
-      ...items.map((x) => `• ${x.name} — ${GLAZES[x.glaze]?.name}, ${x.optionLabel} × ${x.qty} = ${formatPrice(x.unitPrice * x.qty)}`),
+      ...items.map((x) => `• ${x.name} — ${GLAZES[x.glaze]?.name}${x.pattern && x.pattern !== 'none' ? `, hand-painted ${PATTERNS[x.pattern]?.name}` : ''}, ${x.optionLabel} × ${x.qty} = ${formatPrice(x.unitPrice * x.qty)}`),
       '',
       `Subtotal: ${formatPrice(subtotal)}`,
       '',

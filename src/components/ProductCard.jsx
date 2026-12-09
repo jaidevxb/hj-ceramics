@@ -4,16 +4,17 @@ import { GLAZES } from '../data/glazes.js'
 import { formatPrice } from '../data/site.js'
 import { fromPrice, priceFor } from '../data/products.js'
 import { useShop, useThumb } from '../store.jsx'
+import { PATTERNS } from '../data/patterns.js'
 
 export default function ProductCard({ product, defaultGlaze, index = 0 }) {
-  const { setQuickView, add } = useShop()
+  const { setQuickView, add, pattern } = useShop()
   const [glaze, setGlaze] = useState(defaultGlaze)
   const [prevDefault, setPrevDefault] = useState(defaultGlaze)
   if (prevDefault !== defaultGlaze) {
     setPrevDefault(defaultGlaze)
     setGlaze(defaultGlaze)
   }
-  const url = useThumb(product.shape, glaze, 'none', index < 6)
+  const url = useThumb(product.shape, glaze, pattern, index < 6)
 
   // tactile tilt
   const mx = useMotionValue(0.5)
@@ -39,9 +40,10 @@ export default function ProductCard({ product, defaultGlaze, index = 0 }) {
       name: product.name,
       shape: product.shape,
       glaze,
+      pattern,
       optionIndex: 0,
       optionLabel: product.options.list[0].label,
-      unitPrice: priceFor(product, 0, glaze),
+      unitPrice: priceFor(product, 0, glaze, pattern),
     })
   }
 
@@ -57,7 +59,7 @@ export default function ProductCard({ product, defaultGlaze, index = 0 }) {
       <motion.div
         onMouseMove={onMove}
         onMouseLeave={onLeave}
-        onClick={() => setQuickView({ product, glaze })}
+        onClick={() => setQuickView({ product, glaze, pattern })}
         style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
         data-cursor="View"
         className="relative aspect-[4/5] cursor-pointer overflow-hidden rounded-[1.6rem] bg-bone"
@@ -72,7 +74,7 @@ export default function ProductCard({ product, defaultGlaze, index = 0 }) {
             <motion.img
               key={url}
               src={url}
-              alt={`${product.name} in ${GLAZES[glaze].name}`}
+              alt={`${product.name} in ${GLAZES[glaze].name}${pattern !== 'none' ? `, hand-painted ${PATTERNS[pattern].name}` : ''}`}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -106,11 +108,12 @@ export default function ProductCard({ product, defaultGlaze, index = 0 }) {
           <h3 className="font-display text-2xl leading-tight">{product.name}</h3>
           <p className="mt-1 text-xs text-ink/50">
             {product.type} · {GLAZES[glaze].name}
+            {pattern !== 'none' && <span className="text-clay"> · {PATTERNS[pattern].name}</span>}
           </p>
         </div>
         <p className="shrink-0 pt-1 text-sm tabular-nums">
           <span className="text-ink/45">from </span>
-          {formatPrice(fromPrice(product))}
+          {formatPrice(fromPrice(product, pattern))}
         </p>
       </div>
       <div className="mt-3 flex gap-1.5 px-1">

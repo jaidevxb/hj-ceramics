@@ -6,6 +6,8 @@ import { formatPrice } from '../data/site.js'
 import { useShop } from '../store.jsx'
 import ProductCard from './ProductCard.jsx'
 import useNavHidden from './useNavHidden.js'
+import PatternChips from './PatternChips.jsx'
+import { PATTERNS } from '../data/patterns.js'
 
 const SORTS = [
   ['featured', 'Featured'],
@@ -14,9 +16,9 @@ const SORTS = [
   ['name', 'A – Z'],
 ]
 
-const PRICES = PRODUCTS.map(fromPrice)
-const MIN = Math.floor(Math.min(...PRICES) / 100) * 100
-const MAX = Math.ceil(Math.max(...PRICES) / 100) * 100
+const MIN = Math.floor(Math.min(...PRODUCTS.map((p) => fromPrice(p))) / 100) * 100
+// ceiling includes the priciest hand-painted design so nothing hides by default
+const MAX = Math.ceil(Math.max(...PRODUCTS.map((p) => fromPrice(p, 'lotus'))) / 100) * 100
 
 function Chip({ active, onClick, children, layoutId = 'chip' }) {
   return (
@@ -28,7 +30,7 @@ function Chip({ active, onClick, children, layoutId = 'chip' }) {
 }
 
 export default function Collection() {
-  const { glazeFilter, setGlazeFilter } = useShop()
+  const { glazeFilter, setGlazeFilter, pattern, setPattern } = useShop()
   const navHidden = useNavHidden()
   const [category, setCategory] = useState('All')
   const [type, setType] = useState(null)
@@ -44,15 +46,15 @@ export default function Collection() {
         (category === 'All' || p.category === category) &&
         (!type || p.type === type) &&
         (!glazeFilter || p.glazes.includes(glazeFilter)) &&
-        fromPrice(p) <= maxPrice &&
+        fromPrice(p, pattern) <= maxPrice &&
         (!query || `${p.name} ${p.type} ${p.category} ${p.blurb}`.toLowerCase().includes(query.toLowerCase())),
     )
-    if (sort === 'low') l = [...l].sort((a, b) => fromPrice(a) - fromPrice(b))
-    if (sort === 'high') l = [...l].sort((a, b) => fromPrice(b) - fromPrice(a))
+    if (sort === 'low') l = [...l].sort((a, b) => fromPrice(a, pattern) - fromPrice(b, pattern))
+    if (sort === 'high') l = [...l].sort((a, b) => fromPrice(b, pattern) - fromPrice(a, pattern))
     if (sort === 'name') l = [...l].sort((a, b) => a.name.localeCompare(b.name))
     if (sort === 'featured') l = [...l].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     return l
-  }, [category, type, glazeFilter, maxPrice, query, sort])
+  }, [category, type, glazeFilter, maxPrice, query, sort, pattern])
 
   const reset = () => {
     setCategory('All')
@@ -148,7 +150,7 @@ export default function Collection() {
           )}
         </AnimatePresence>
 
-        <div className="mt-2 grid gap-4 border-t border-ink/10 px-3 pb-2 pt-3 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="mt-2 grid gap-3 border-t border-ink/10 px-3 pb-2 pt-3 md:grid-cols-[1fr_auto] md:items-center">
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow mr-1 text-ink/45">Glaze</span>
             {GLAZE_LIST.map((g) => (
@@ -163,6 +165,12 @@ export default function Collection() {
                 {g.name}
               </button>
             ))}
+          </div>
+          <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 md:order-3 md:col-span-2">
+            <span className="eyebrow mr-1 shrink-0 text-ink/45">Painted</span>
+            <div className="shrink-0">
+              <PatternChips value={pattern} onChange={setPattern} size="sm" layoutId="shop-pattern" />
+            </div>
           </div>
           <label className="flex items-center gap-4 text-xs">
             <span className="eyebrow whitespace-nowrap text-ink/45">Up to</span>
@@ -185,6 +193,11 @@ export default function Collection() {
         <span>
           {list.length} {list.length === 1 ? 'piece' : 'pieces'}
           {glazeFilter && <> in <span className="text-ink">{GLAZES[glazeFilter].name}</span></>}
+          {pattern !== 'none' && (
+            <>
+              , hand-painted in <span className="text-clay">{PATTERNS[pattern].name}</span> (+{formatPrice(PATTERNS[pattern].premium)} per piece)
+            </>
+          )}
         </span>
         {filtered && (
           <button onClick={reset} className="underline decoration-ink/30 underline-offset-4 hover:text-ink">
